@@ -1,0 +1,19 @@
+name: morvs
+type: remote
+dynamic:
+  tools: true
+meta:
+  category: database
+  tags:
+    - database
+    - public-records
+    - compliance
+    - sec
+    - remote
+about:
+  title: MORVS
+  description: Keyless US public records for agents - SEC filings, FDA recalls, OFAC sanctions, enforcement actions, court dockets and federal contracts.
+  icon: https://www.google.com/s2/favicons?domain=morvs.ai&sz=64
+remote:
+  transport_type: streamable-http
+  url: https://api.morvs.ai/mcp
