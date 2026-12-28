@@ -1,0 +1,19 @@
+name: morvs
+type: remote
+dynamic:
+  tools: true
+meta:
+  category: analytics
+  tags:
+    - public-records
+    - compliance
+    - open-data
+    - sec
+    - remote
+about:
+  title: MORVS
+  description: Keyless US public-record data for agents — 229 datasets across SEC EDGAR, FDA, OFAC, FINRA, CFPB, OSHA, EPA, MSHA and USAspending. Search filings, recalls, sanctions, inspections and federal awards, each returned with its primary-source citation.
+  icon: https://www.google.com/s2/favicons?domain=morvs.ai&sz=64
+remote:
+  transport_type: streamable-http
+  url: https://api.morvs.ai/mcp
