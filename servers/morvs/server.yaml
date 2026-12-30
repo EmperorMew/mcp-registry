@@ -1,0 +1,21 @@
+name: morvs
+type: remote
+dynamic:
+  tools: true
+meta:
+  category: data
+  tags:
+    - public-records
+    - compliance
+    - due-diligence
+    - sec
+    - fda
+    - sanctions
+    - remote
+about:
+  title: MORVS
+  description: Keyless US public records for AI agents — 229 federal and state datasets covering SEC filings, FDA recalls, OFAC sanctions, OSHA and EPA violations, court dockets, lobbying and enforcement actions, each linked to its primary source.
+  icon: https://www.google.com/s2/favicons?domain=morvs.ai&sz=64
+remote:
+  transport_type: streamable-http
+  url: https://api.morvs.ai/mcp
