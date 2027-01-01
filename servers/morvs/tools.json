@@ -1,0 +1,2406 @@
+[
+  {
+    "name": "search",
+    "description": "Full-text search across all parsed SEC/FDA/register/weather section bodies (BM25 ranking). Also resolves company names for ticker lookup.",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Search query (e.g. 'director departure', 'restatement', 'tornado warning')"
+      },
+      {
+        "name": "topic",
+        "desc": "Filter to one topic (optional)"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching document sections to return; default 25, max 200."
+      }
+    ]
+  },
+  {
+    "name": "dossier",
+    "description": "Cross-topic dossier for one entity \u2014 SEC filings, 13F holdings, mutual fund holdings, FDA recalls as firm, federal register agency mentions, federal contracts as recipient.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Entity name substring (e.g. 'Pfizer')"
+      },
+      {
+        "name": "ticker",
+        "desc": "Stock ticker \u2014 resolves to the company's legal name automatically"
+      }
+    ]
+  },
+  {
+    "name": "company_profile",
+    "description": "Comprehensive dossier for one SEC-filing company: basic info, recent filings, insider activity windows (7/30/90d), upcoming Form 144 sales, latest financials (FY+quarterly), top 13F institutional holders, top mutual-fund holders, peers.",
+    "arguments": [
+      {
+        "name": "ticker_or_cik",
+        "desc": "Stock ticker (AAPL) or 10-digit CIK"
+      }
+    ]
+  },
+  {
+    "name": "company_risk_flags",
+    "description": "Multi-source red-flag detector for one company \u2014 restatements (8-K item 4.02), auditor changes, officer departures, insider cluster sells, upcoming Form 144 pressure, Schedule 13D filings, FDA recalls.",
+    "arguments": [
+      {
+        "name": "ticker_or_cik",
+        "desc": "Stock ticker or SEC CIK (padded to 10 digits), e.g. PFE or 0000078003."
+      }
+    ]
+  },
+  {
+    "name": "company_insider_pulse",
+    "description": "Unified Form 4 (executed) + Form 144 (proposed-sale) insider timeline for one company.",
+    "arguments": [
+      {
+        "name": "ticker_or_cik",
+        "desc": "Stock ticker or SEC CIK (padded to 10 digits), e.g. PFE or 0000078003."
+      },
+      {
+        "name": "days",
+        "desc": "Calendar-day window for Form 4 transactions and Form 144 filings or planned sales; default 90, max 365."
+      }
+    ]
+  },
+  {
+    "name": "cluster_buys",
+    "description": "Companies where multiple distinct insiders bought open-market stock in the window. Strong conviction signal.",
+    "arguments": [
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for open-market insider buys; default 90, max 365."
+      },
+      {
+        "name": "min_insiders",
+        "desc": "Minimum distinct buying insiders per issuer; default 3, minimum 2."
+      },
+      {
+        "name": "min_usd",
+        "desc": "Minimum summed trade value per issuer in USD (shares x price); default 0."
+      }
+    ]
+  },
+  {
+    "name": "cluster_sells",
+    "description": "Companies where multiple distinct insiders sold open-market stock in the window. Mass-exit detector.",
+    "arguments": [
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for open-market insider sells; default 30, max 365."
+      },
+      {
+        "name": "min_insiders",
+        "desc": "Minimum distinct selling insiders per issuer; server default 3, minimum 2."
+      },
+      {
+        "name": "min_usd",
+        "desc": "Minimum summed trade value per issuer in USD (shares x price); default 0."
+      }
+    ]
+  },
+  {
+    "name": "upcoming_sales_pressure",
+    "description": "Lists companies by the size of insider sales planned in recent SEC Form 144 notices (filed intentions to sell, not completed trades).",
+    "arguments": [
+      {
+        "name": "days",
+        "desc": "Lookback for Form 144 filings in calendar days; future proposed sales also appear. Default 30, max 180."
+      },
+      {
+        "name": "group_by",
+        "desc": "Group proposed sales by issuer CIK (default) or seller name; use issuer or seller."
+      }
+    ]
+  },
+  {
+    "name": "news",
+    "description": "Time-ordered cross-topic news feed: insider trades, Form 144 notices, cluster buys/sells, Schedule 13D filings, 8-Ks, FDA recalls, weather alerts, presidential documents.",
+    "arguments": [
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for feed items; active severe weather alerts may remain. Default 3, max 30."
+      },
+      {
+        "name": "kind",
+        "desc": "Comma-separated kinds (e.g. cluster_buy,form144,schedule_13d_new)"
+      },
+      {
+        "name": "topic",
+        "desc": "Exact topic filter: sec, fda, register, weather, or climate; omit for all. Climate currently has no feed producer."
+      },
+      {
+        "name": "min_importance",
+        "desc": "Filter to high-signal events. Reference: cluster_buy=85, presidential=80, 13D_new=75, Class I recall=100"
+      }
+    ]
+  },
+  {
+    "name": "estimate_filing_dates",
+    "description": "Estimates each company's next 10-Q/10-K filing date from its past SEC filing cadence. Dates are estimates, not announced filing dates.",
+    "arguments": [
+      {
+        "name": "within_days",
+        "desc": "Include estimated 10-Q/10-K filing dates from today through this many calendar days; default 30, max 120."
+      },
+      {
+        "name": "form_type",
+        "desc": "Filter estimated filings to 10-Q or 10-K; omit to include both."
+      }
+    ]
+  },
+  {
+    "name": "fund_holdings",
+    "description": "What a mutual fund holds (NPORT-P). Pass a 10-digit CIK or series_id (S000012345).",
+    "arguments": [
+      {
+        "name": "cik_or_series_id",
+        "desc": "Fund registrant SEC CIK (1 to 10 digits) or series ID, e.g. 1234567 or S000012345."
+      },
+      {
+        "name": "period",
+        "desc": "Exact N-PORT report period in YYYY-MM-DD format; omit for the latest available period."
+      }
+    ]
+  },
+  {
+    "name": "fda_firm_dossier",
+    "description": "All FDA activity for one firm \u2014 recalls + 510(k) clearances + FAERS adverse-event reports.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Firm name substring (case-insensitive) to match indexed FDA activity, e.g. Pfizer."
+      }
+    ]
+  },
+  {
+    "name": "drug_label",
+    "description": "Look up an FDA drug label by brand, generic, or substance name. Returns indications, dosage, warnings, adverse reactions, drug interactions.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Brand or generic name (substring match, case-insensitive)"
+      }
+    ]
+  },
+  {
+    "name": "watchlist",
+    "description": "Consolidated activity rollup for a list of tickers \u2014 insider 30d net flow, Form 144 pressure, recent material events, cluster-sell flag. Up to 25 tickers per call.",
+    "arguments": [
+      {
+        "name": "tickers",
+        "desc": "Comma-separated tickers (e.g. AAPL,MSFT,NVDA)"
+      }
+    ]
+  },
+  {
+    "name": "cross_vertical_active",
+    "description": "Discovery feed: list of entities with activity in 2+ regulatory verticals (SEC + FDA + contracts) inside the lookback window. Use to find entities worth pulling a full cross-vertical timeline for.",
+    "arguments": [
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for dated source activity; some sources have no date filter. Default 90, max 365."
+      },
+      {
+        "name": "min_verticals",
+        "desc": "Minimum distinct source families with activity per entity; default 2, allowed 2 to 4."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum entities returned; default 50, server caps at 100."
+      }
+    ]
+  },
+  {
+    "name": "entity_timeline",
+    "description": "Cross-vertical event timeline for one real-world entity \u2014 joins SEC filings/insider/Form144/13D + FDA recalls + FDA drug labels + federal contracts into one ordered feed. Use this when an LLM needs the FULL picture of a company across regul",
+    "arguments": [
+      {
+        "name": "key",
+        "desc": "Ticker, 10-digit CIK, UEI, LEI, DUNS, or numeric entity_id (e.g. 'PFE')"
+      },
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for dated events; some sources have no date filter. Default 180, max 730."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum events in the final sorted timeline; default 100, max 500."
+      },
+      {
+        "name": "min_importance",
+        "desc": "0-100. Class I recall=100, 13D=75, large Form 144=75, insider buy=50, 8-K=35."
+      }
+    ]
+  },
+  {
+    "name": "entity_material_events",
+    "description": "Cross-vertical 'alert me' feed for one entity. Returns only high-signal events (importance \u2265 60): Class I FDA recalls, Schedule 13D filings, large insider sales, restatements, large federal contracts, terminated clinical trials, EPA signifi",
+    "arguments": [
+      {
+        "name": "key",
+        "desc": "Ticker, CIK, UEI, LEI, DUNS, or entity_id"
+      },
+      {
+        "name": "days",
+        "desc": "Calendar-day lookback for dated material events; some sources have no date filter. Default 180, max 730."
+      }
+    ]
+  },
+  {
+    "name": "clinical_trials_recent",
+    "description": "Recent clinical trial activity from ClinicalTrials.gov. Filter by phase, status, and sponsor. Use for drug pipeline questions.",
+    "arguments": [
+      {
+        "name": "phase",
+        "desc": "Trial phase substring, case-insensitive; use PHASE1, PHASE2, PHASE3, PHASE4, or NA."
+      },
+      {
+        "name": "status",
+        "desc": "RECRUITING / ACTIVE_NOT_RECRUITING / COMPLETED / TERMINATED / WITHDRAWN"
+      },
+      {
+        "name": "sponsor",
+        "desc": "Substring filter on lead sponsor company"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum trials by latest update date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "lobbying_by_client",
+    "description": "Aggregate Senate Lobbying Disclosure dossier for one company: total spend, firms used, top issue codes, recent filings.",
+    "arguments": [
+      {
+        "name": "client",
+        "desc": "Client company name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "epa_facilities",
+    "description": "EPA-regulated facilities owned by a company. Returns location, NAICS, and compliance status. Set violations=1 to only see facilities with EPA violations.",
+    "arguments": [
+      {
+        "name": "owner",
+        "desc": "Owner company name (substring)"
+      },
+      {
+        "name": "state",
+        "desc": "2-letter state code"
+      },
+      {
+        "name": "violations",
+        "desc": "Use 1 to show only facilities whose compliance status contains Violation; 0 or omitted leaves all statuses."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum facilities returned; default 50, max 500."
+      }
+    ]
+  },
+  {
+    "name": "patents_recent",
+    "description": "Recent USPTO patent grants from PatentsView. Filter by assignee company or CPC class. Use for R&D intel and IP portfolio questions.",
+    "arguments": [
+      {
+        "name": "assignee",
+        "desc": "Assignee company name (substring)"
+      },
+      {
+        "name": "cpc",
+        "desc": "CPC subclass prefix (e.g. 'A61K' for pharmaceuticals, 'G06N' for AI/ML)"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum patents by grant date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "patents_by_assignee",
+    "description": "Aggregate USPTO patent dossier for one company: total grants, top CPC classes, recent grants, inventor counts.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Assignee company name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "courts_recent",
+    "description": "Recent federal court dockets from CourtListener. Filter by party, court, or Nature of Suit (850 securities, 830 patent, 410 antitrust, 365/367 product liability, 480 consumer credit).",
+    "arguments": [
+      {
+        "name": "party",
+        "desc": "Defendant/plaintiff name (substring)"
+      },
+      {
+        "name": "nos",
+        "desc": "Nature of Suit code: 850, 830, 410, 365, 367, 480"
+      },
+      {
+        "name": "court",
+        "desc": "Court ID e.g. 'cacd', 'mad', 'ilnd'"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum federal court dockets by filing date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "courts_by_party",
+    "description": "Litigation dossier for one company: docket count, top Natures of Suit, recent cases. Answers 'is this company being sued?' and 'for what?'",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Party name (company, substring)"
+      }
+    ]
+  },
+  {
+    "name": "sanctions_check",
+    "description": "Search MORVS's partial local OFAC SDN index by case-insensitive substring, including indexed aliases. Returns hit=true for a local match. A non-match is not sanctions clearance; check /coverage and OFAC's current official lists.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Entity or individual name to screen (substring)"
+      }
+    ]
+  },
+  {
+    "name": "cfpb_by_company",
+    "description": "Search MORVS's partial local CFPB complaint index by company. Returns indexed complaint counts, products, and narratives only where the CFPB published them. Check /coverage; this is not the full CFPB database.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Financial firm name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "nih_by_org",
+    "description": "NIH RePORTER dossier for one organization \u2014 total federal R&D funding received, top activity codes, recent grants. Best for academic medical centers + biotechs.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Organization name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "nhtsa_by_manufacturer",
+    "description": "NHTSA vehicle recall dossier for one auto OEM. Returns total recalls, top affected components, park-it count, recent recalls. Public auto OEMs only.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Manufacturer name (substring, e.g. 'Tesla' or 'Ford Motor')"
+      }
+    ]
+  },
+  {
+    "name": "doj_by_company",
+    "description": "DOJ press release search for one company. Surfaces FCPA, antitrust, healthcare fraud, environmental crimes, and any other DOJ enforcement actions mentioning the name. Body-text substring match across 266k+ press releases since 2009.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Company name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "kev_by_vendor",
+    "description": "CISA Known Exploited Vulnerabilities (KEV) for one tech vendor. Returns CVE list + ransomware count + top affected products. The federal government's canonical list of CVEs being actively exploited.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Vendor name (Microsoft, Cisco, Apple, Citrix, Fortinet, etc.)"
+      }
+    ]
+  },
+  {
+    "name": "kev_recent",
+    "description": "Recent CISA KEV entries. Filter by vendor or ransomware-known flag.",
+    "arguments": [
+      {
+        "name": "vendor",
+        "desc": "Case-insensitive substring of the CISA KEV vendor or project name, e.g. Microsoft."
+      },
+      {
+        "name": "ransomware",
+        "desc": "Filter CISA known ransomware use to Known or Unknown; omit for both."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum vulnerabilities by CISA catalog date added; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "nsf_by_org",
+    "description": "NSF Awards dossier for one organization \u2014 total funding, top programs, recent awards. Pairs with academic medical centers + biotech/tech startups.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Awardee organization name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "screen_all",
+    "description": "Experimental lookup of one name across MORVS's local public-record indexes; availability is not guaranteed. Returns per-dataset match counts and an indicative 0-100 score (risk_score) summarizing how many indexed records matched. The score ",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Entity or individual name to screen (substring)"
+      }
+    ]
+  },
+  {
+    "name": "lobbying_by_issue",
+    "description": "Who lobbies the federal government on a given issue. Takes an LDA issue code (e.g. HCR health, DEF defense, TAX, ENG energy, TRA transport) and returns top clients by reported spend. List codes at /api/v1/lobbying/issues.",
+    "arguments": [
+      {
+        "name": "code",
+        "desc": "LDA 2-4 letter general-issue code (e.g. HCR, DEF, TAX)"
+      }
+    ]
+  },
+  {
+    "name": "entity_relationships",
+    "description": "Company relationship graph (shared-officer edges): other companies whose Form-4 filings name the same person(s) as this entity \u2014 board interlock / multi-company executives / activist overlap. Accepts a ticker, CIK, or name.",
+    "arguments": [
+      {
+        "name": "key",
+        "desc": "Ticker, 10-digit CIK, or entity name"
+      }
+    ]
+  },
+  {
+    "name": "common_owner_rollup",
+    "description": "Trace one organization owner across every Medicare facility it controls (hospital/hospice/home-health/skilled-nursing): facility_count, per-sector breakdown, PE/REIT flags, state spread. Takes a CMS owner_associate_id (from /api/v1/owners/l",
+    "arguments": [
+      {
+        "name": "owner_associate_id",
+        "desc": "Numeric CMS owner associate id"
+      }
+    ]
+  },
+  {
+    "name": "influence_chain",
+    "description": "Follow-the-money chain for one entity: federal contracts + prime->sub subaward flow + registered lobbying + FEC political committees + FEC enforcement (MURs), with dollar tallies. Accepts a company name or a 12-char UEI.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Company name or UEI"
+      }
+    ]
+  },
+  {
+    "name": "dataset_freshness",
+    "description": "Per-dataset freshness across the federal data hub: FRESH/AGING/STALE/UNKNOWN vs each source's expected cadence, with age in days and separate last-successful-source-observation and indexed-content watermarks. Each row states which timestamp",
+    "arguments": [
+      {
+        "name": "status",
+        "desc": "Filter to one status: FRESH, AGING, STALE, or UNKNOWN"
+      }
+    ]
+  },
+  {
+    "name": "flagged_carriers",
+    "description": "FMCSA carriers flagged in one or more SMS BASIC safety categories (over the federal intervention threshold): Unsafe Driving, Hours-of-Service Compliance, Driver Fitness, Controlled Substances/Alcohol, Vehicle Maintenance. Returns carrier na",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "2-letter state filter (carrier physical state)"
+      },
+      {
+        "name": "basic",
+        "desc": "One BASIC category: unsafe_driv, hos_driv, driv_fit, contr_subst, veh_maint"
+      },
+      {
+        "name": "min_alerts",
+        "desc": "Minimum number of BASIC alerts (1-5)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 50, max 200)"
+      }
+    ]
+  },
+  {
+    "name": "adviser_search",
+    "description": "Search SEC-registered investment advisers (RIAs + Exempt Reporting Advisers) by firm name. Returns CRD number, type, regulatory assets under management, state, and whether the firm has Form ADV Item 11 disciplinary disclosures. ~23.4k advis",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Adviser firm name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "advisers_flagged",
+    "description": "SEC-registered investment advisers reporting Form ADV Item 11 disciplinary disclosures (criminal / regulatory / civil), ranked by disclosure count. ~2,291 advisers flagged. Filter by state, type (RIA/ERA), or kind (criminal/regulatory/civil",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "2-letter state filter"
+      },
+      {
+        "name": "type",
+        "desc": "RIA or ERA"
+      },
+      {
+        "name": "kind",
+        "desc": "Disclosure kind: criminal, regulatory, or civil"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 50, max 200)"
+      }
+    ]
+  },
+  {
+    "name": "search_340b",
+    "description": "Search HRSA 340B Drug Pricing Program covered entities (disproportionate-share hospitals, FQHCs, clinics buying federally-discounted outpatient drugs) by name. Returns 340B ID, entity type, state, participating status, and contract-pharmacy",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Covered-entity name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "pharmacy_340b_clients",
+    "description": "Reverse 340B lookup: given a contract-pharmacy ID, list every 340B covered entity that dispenses its discounted drugs through that pharmacy \u2014 reveals how concentrated the contract-pharmacy network is around big chains. Pharmacy IDs come fro",
+    "arguments": [
+      {
+        "name": "pharmacy_id",
+        "desc": "Contract pharmacy ID"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 100, max 500)"
+      }
+    ]
+  },
+  {
+    "name": "bsee_search",
+    "description": "Search BSEE offshore oil & gas operators (US Outer Continental Shelf \u2014 Gulf of Mexico, Pacific, Alaska) by name. Returns each operator's incident-enforcement totals: warnings, component shut-ins, facility shut-ins. ~674 operators, 1948-2026",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Operator name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "bsee_worst_operators",
+    "description": "Ranks offshore oil and gas operators by counts of BSEE incidents of noncompliance: facility shut-ins (default), component shut-ins, total events, or warnings. Counts come from BSEE records and are not adjusted for operator size or activity.",
+    "arguments": [
+      {
+        "name": "sort",
+        "desc": "fac_shutins (default), comp_shutins, events, or warnings"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 50, max 200)"
+      }
+    ]
+  },
+  {
+    "name": "fails_to_deliver_top",
+    "description": "SEC fails-to-deliver leaderboard \u2014 securities ranked by total fail-to-deliver shares over the rolling 12-month window. Fails-to-deliver are a settlement-stress / naked-short red flag tracked by retail investors and market-structure research",
+    "arguments": [
+      {
+        "name": "limit",
+        "desc": "Max results (default 100, max 500)"
+      }
+    ]
+  },
+  {
+    "name": "fails_to_deliver_search",
+    "description": "Search SEC fails-to-deliver by issuer name or ticker. Returns each security's total fail shares, peak single-day fail balance, and days-with-fails over the rolling 12-month window. CUSIP joins to the SEC securities/13F-holdings layer.",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Issuer name or ticker (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "short_volume_most_shorted",
+    "description": "FINRA short-sale volume: the most-shorted liquid stocks by average short % of volume (rolling ~60 trading days), plus dataset summary. Pairs with fails-to-deliver for the short-selling picture. Caveat: FINRA short volume includes market-mak"
+  },
+  {
+    "name": "short_volume_search",
+    "description": "Look up a ticker's FINRA short-sale volume: average / latest / peak short % of consolidated volume over the rolling ~60-trading-day window. FINRA source terms: https://www.finra.org/terms-of-use.",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Ticker symbol"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25)"
+      }
+    ]
+  },
+  {
+    "name": "short_interest_squeeze",
+    "description": "FINRA equity short interest: securities with the highest days-to-cover (the classic short-squeeze indicator) + the largest absolute short positions, from the latest bi-monthly settlement. TRUE short interest (not short volume). Use to find "
+  },
+  {
+    "name": "short_interest_search",
+    "description": "Look up a ticker's FINRA short interest: shares sold short, days-to-cover, change vs prior settlement. The real short metric (distinct from short volume which includes market-maker hedging). Pairs with fails-to-deliver + short volume. FINRA",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Ticker or issuer name"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25)"
+      }
+    ]
+  },
+  {
+    "name": "short_squeeze_candidates",
+    "description": "Top short-squeeze candidates by a MORVS (AI Analytics LLC) 0-100 pressure score combining FINRA days-to-cover + short-sale volume % + SEC fails-to-deliver per symbol. The methodology is separate from and does not relicense FINRA inputs. Tra",
+    "arguments": [
+      {
+        "name": "min_score",
+        "desc": "Minimum composite score 0-100"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 50, max 200)"
+      }
+    ]
+  },
+  {
+    "name": "chemical_accident_search",
+    "description": "Search EPA RMP hazardous-chemical facilities (Clean Air Act 112(r)) by facility or parent-company name. Returns each facility's chemical-accident count + location. ~99k facilities \u2014 the chemical-plant accident ledger EPA keeps FOIA-only (re",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Facility or parent-company name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "chemical_accident_worst",
+    "description": "Ranks parent companies by harm reported in EPA Risk Management Program accident histories: deaths (default), injuries, or accident count. Counts come from RMP filings and are not adjusted for company size or number of facilities.",
+    "arguments": [
+      {
+        "name": "sort",
+        "desc": "deaths | injuries | accidents"
+      }
+    ]
+  },
+  {
+    "name": "csb_investigation_search",
+    "description": "Search U.S. Chemical Safety Board (CSB) investigations of major chemical incidents \u2014 explosions, toxic releases, fires \u2014 by company, location, or keyword. ~139 independent root-cause investigations (BP Texas City, West Fertilizer, DuPont, e",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Company / location / keyword (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "trade_remedy_search",
+    "description": "Search USITC trade-remedy investigations \u2014 antidumping/countervailing-duty (AD/CVD) + Section 337 unfair-import (patent/IP) cases \u2014 by investigation number, product, or title. ~4,386 cases; the trade-enforcement vertical (companies/countrie",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Investigation number / product / title (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "fcc_grantee_search",
+    "description": "Search FCC equipment-authorization grantees \u2014 the manufacturer/importer behind every FCC ID \u2014 by company name. ~50k grantees across 111 countries (China 12,962, Taiwan 3,717). A supply-chain lens that joins UFLPA forced-labor + trade-screen",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Grantee/company name (>=2 chars)"
+      },
+      {
+        "name": "country",
+        "desc": "Optional country filter, e.g. China"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "broadcast_station_search",
+    "description": "Search the FCC broadcast station directory by call sign or community of license. ~109,812 US over-the-air facilities (TV/FM/AM/LPTV/translators, ~32,883 active). Returns service, channel, frequency, community, status, and license expiration",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Call sign or community/city (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "house_price_index_search",
+    "description": "Search the FHFA House Price Index by geography name (metro, state, census division). Returns the place_id to pull a full house-price appreciation history (1975-2026, purchase-only / all-transactions / expanded-data). Aggregate federal stati",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Geography name, e.g. 'Austin' or 'California' (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "crop_insurance_search",
+    "description": "Search USDA RMA crop-insurance Summary of Business by county/state name. Returns the place_id ({state_fips}-{county_fips}) to pull a county's underwriting history \u2014 liability, premium, subsidy, indemnity, loss ratio, top crops (1989-2026). ",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "County or state name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "income_by_zip_search",
+    "description": "Search IRS SOI income statistics by ZIP code or state. Returns the 5-digit ZIP to pull its income/tax profile \u2014 returns, AGI, average AGI per return, wages, capital gains, EITC, charitable giving by 6 AGI brackets (TY2022). Aggregate federa",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "ZIP code or state abbr (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "documented_vessel_search",
+    "description": "Search USCG documented vessels by name or official number. ~394,495 US-flag vessels (recreational, fishing, freight, towing, passenger). Returns service, flag, tonnage, length, build year, hull material, hailing port, and certificate-of-doc",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Vessel name or official number (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "ag_census_county_search",
+    "description": "Search USDA Census of Agriculture by county/state name. Returns the place_id ({state_fips}-{county_code}) to pull a county's farm economy \u2014 number of farms, land in farms, market value of products sold, net farm income, and top commodities ",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "County or state name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "building_permits_search",
+    "description": "Search Census Building Permits Survey by county/state name. Returns place_id ({state_fips}-{county_fips}) to pull a county's residential-construction permit history \u2014 buildings, housing units, and valuation by structure type (1-unit / 2-uni",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "County or state name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "fair_market_rent_search",
+    "description": "Search HUD Fair Market Rents by area/county/state name. Returns place_id (10-digit HUD fips) to pull an area's FY2026 FMRs \u2014 the 40th-percentile gross rent by bedroom size (efficiency/0BR through 4BR). Sets Section 8 voucher payment standar",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Area, county, or state name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "migration_flows_search",
+    "description": "Search IRS county-to-county migration flows by county/state name. Returns place_id ({state_fips}-{county_fips}) to pull a county's net migration (returns/people/AGI in vs out, FY2022-2023) and its top origin/destination counties. Aggregate ",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "County or state name (>=2 chars)"
+      },
+      {
+        "name": "limit",
+        "desc": "Max results (default 25, max 100)"
+      }
+    ]
+  },
+  {
+    "name": "resolve",
+    "description": "Entity locator: resolve a company name/ticker/CIK to its canonical SEC identity + aliases, and an available_in map of which federal datasets contain it (with links). Use first to find an entity and discover where it has data.",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Entity name (>=3 chars)"
+      },
+      {
+        "name": "ticker",
+        "desc": "Stock ticker"
+      },
+      {
+        "name": "cik",
+        "desc": "10-digit SEC CIK"
+      }
+    ]
+  },
+  {
+    "name": "compare_entities",
+    "description": "Side-by-side compliance-risk comparison of two entities. Runs the full 40-source screen for each and returns both risk scores, an overall verdict (who is riskier), the risk gap, and the biggest per-vertical differences. Answers 'which count",
+    "arguments": [
+      {
+        "name": "a",
+        "desc": "First entity name (>=3 chars)"
+      },
+      {
+        "name": "b",
+        "desc": "Second entity name (>=3 chars)"
+      }
+    ]
+  },
+  {
+    "name": "screen_batch",
+    "description": "Screen up to 50 entities in one call. Returns a per-entity risk_score + risk_level + per-vertical summary for each, plus the list sorted highest-risk-first. Use to vet a whole vendor / counterparty / portfolio list at once.",
+    "arguments": [
+      {
+        "name": "names",
+        "desc": "Up to 50 entity names to screen"
+      }
+    ]
+  },
+  {
+    "name": "debarments_check",
+    "description": "Screen a name against US federal contractor debarments (SAM Exclusions, ~10k entries) AND HHS OIG healthcare provider exclusions (LEIE, ~83k entries). Returns hit=true if any match. Use this for KYC + counterparty due diligence.",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Entity or individual name (substring)"
+      }
+    ]
+  },
+  {
+    "name": "doj_recent",
+    "description": "Recent DOJ Office of Public Affairs press releases. Filter by free-text query or DOJ component (Antitrust Division, USAO - SDNY, Criminal Division, ENRD, Civil Rights, etc.).",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Free-text title/body substring"
+      },
+      {
+        "name": "component",
+        "desc": "DOJ component name substring (e.g. 'Antitrust')"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum DOJ releases by release date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "nhtsa_recent",
+    "description": "Recent NHTSA vehicle recalls. Filter by manufacturer, make, model year. `park_it=1` returns only the most urgent recalls (do-not-drive).",
+    "arguments": [
+      {
+        "name": "manufacturer",
+        "desc": "Case-insensitive manufacturer name substring, e.g. Tesla."
+      },
+      {
+        "name": "make",
+        "desc": "Make code (uppercased: TESLA, FORD, etc.)"
+      },
+      {
+        "name": "year",
+        "desc": "Exact vehicle model year as an integer, e.g. 2024."
+      },
+      {
+        "name": "park_it",
+        "desc": "Use 1 to show only recalls flagged park-it; 0 or omitted leaves all recalls."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum recalls by report received date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "fed_enforcement_recent",
+    "description": "Federal Reserve banking enforcement actions (consent orders, written agreements, CMPs, removals). Optional `bank` filter.",
+    "arguments": [
+      {
+        "name": "bank",
+        "desc": "Bank/holding co name substring"
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum Federal Reserve actions by effective date; default 50, max 200."
+      }
+    ]
+  },
+  {
+    "name": "drone_company_check",
+    "description": "Checks whether a company or agency is named in the MORVS Drone Register, which compiles US government drone approval, restriction and compliance records: the DCMA Blue UAS Cleared List and Framework, FCC UAS Conditional Approvals, FAA Remot",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Company or agency name or alias, e.g. DJI, Skydio or Autel Robotics; ignores case, punctuation and legal suffixes, substrings allowed."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching entities to return; default 10, max 50."
+      }
+    ]
+  },
+  {
+    "name": "drone_product_lookup",
+    "description": "Finds drone platforms, components and software by model, product or category text across the DCMA Blue UAS Cleared List and Framework, FCC UAS Conditional Approvals and FAA Remote ID Declarations of Compliance in the MORVS Drone Register. R",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Model, product, component or category text, e.g. Mavic 3 Pro, X10D or flight controller; at least 2 characters."
+      },
+      {
+        "name": "list",
+        "desc": "Restrict to one list: dcma_blue_cleared, dcma_blue_framework, fcc_conditional_approval or faa_rid_doc; omit to search all four."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching designations to return; default 25, max 100."
+      }
+    ]
+  },
+  {
+    "name": "data_broker_check",
+    "description": "Checks whether a business is registered as a data broker in California, using the MORVS California Data Broker Register: the yearly registries filed with the California Privacy Protection Agency (2024 onward) and the Attorney General's 2020",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Business legal name, DBA or earlier filed name, e.g. Cision or Trans Union, or a website URL; 2-200 characters. Give name, domain or both."
+      },
+      {
+        "name": "domain",
+        "desc": "Website domain or URL, e.g. transunion.com or https://www.equifax.com/, reduced to its registrable domain; 2-200 characters."
+      }
+    ]
+  },
+  {
+    "name": "data_broker_diff",
+    "description": "Compares two files of the MORVS California Data Broker Register (a yearly CPPA registry, named by its year, or the Attorney General's 2020-2023 list) under the register's published method: a registration in the earlier file whose normalised",
+    "arguments": [
+      {
+        "name": "year_a",
+        "desc": "One register file the register carries: a CPPA registry year (YYYY, 2024 onward) or 2020-2023 (Attorney General list). Order does not matter."
+      },
+      {
+        "name": "year_b",
+        "desc": "The other register file, different from year_a: a CPPA registry year (YYYY) or 2020-2023. The earlier file is reported as earlier."
+      }
+    ]
+  },
+  {
+    "name": "forced_labor_company_check",
+    "description": "Checks a company or facility name against the MORVS U.S. Forced Labor Company Register: every organisation named on the DHS UFLPA Entity List or in a CBP withhold release order or finding, the Consolidated Screening List (Commerce, Treasury",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Company or facility name or stated alias, e.g. Needle Craft Ltd or XPCC; case, punctuation and legal suffixes ignored, no partial match; 2-120 characters."
+      },
+      {
+        "name": "include_related",
+        "desc": "Include issuer relationships stated in SEC filings (parent or subsidiary); default true. A relationship never extends an action."
+      }
+    ]
+  },
+  {
+    "name": "forced_labor_source_compare",
+    "description": "Compares two sources of the MORVS U.S. Forced Labor Company Register: the DHS UFLPA Entity List (dhs), CBP withhold release orders and findings (cbp), and the Consolidated Screening List rows that exactly match a DHS or CBP name (csl). Retu",
+    "arguments": [
+      {
+        "name": "source_a",
+        "desc": "First source: dhs (UFLPA Entity List), cbp (CBP WROs and Findings) or csl (matched Consolidated Screening List rows)."
+      },
+      {
+        "name": "source_b",
+        "desc": "Second source, different from source_a: dhs, cbp or csl. Lists are reported as a without b and b without a."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum entity ids per list on one page; default 50, max 50."
+      },
+      {
+        "name": "cursor",
+        "desc": "The next_cursor value from an earlier page with the same sources; omit for the first page."
+      }
+    ]
+  },
+  {
+    "name": "pfas_system_lookup",
+    "description": "Looks up public water systems in the MORVS PFAS Drinking-Water Register, built from EPA's final UCMR 5 monitoring file, the ECHO SDWA system file and the Federal Register. Give exactly one of pwsid (one system), zip (every system that repor",
+    "arguments": [
+      {
+        "name": "pwsid",
+        "desc": "EPA public water system ID, 9 characters, e.g. IA9778054. Give exactly one of pwsid, zip or state."
+      },
+      {
+        "name": "zip",
+        "desc": "Five-digit ZIP code, e.g. 51101; returns every system that reported serving it (a service-area hint, not a confirmed supplier)."
+      },
+      {
+        "name": "state",
+        "desc": "Two-letter state or territory code of a register state file, e.g. IA, or TRIBAL for EPA-implemented tribal systems."
+      },
+      {
+        "name": "name",
+        "desc": "Text to find in system names or cities within state, e.g. Sioux City; case and punctuation ignored. Requires state."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum systems for a state query, largest population first; default 25, max 100. ZIP queries list every candidate."
+      }
+    ]
+  },
+  {
+    "name": "pfas_rule_impact",
+    "description": "Compares two rule scenarios in the MORVS PFAS Drinking-Water Register: 2024_as_published (EPA's six 2024 PFAS drinking-water limits, final and in force) and if_proposals_final (the PFOA and PFOS limits only, as they would stand if EPA's May",
+    "arguments": [
+      {
+        "name": "scenario",
+        "desc": "2024_as_published (all six 2024 limits) or if_proposals_final (PFOA and PFOS only, as if the May 2026 proposals became final)."
+      },
+      {
+        "name": "state",
+        "desc": "Optional two-letter state file code, e.g. SC, or TRIBAL; unfiltered counts equal the register's per-state figures."
+      },
+      {
+        "name": "owner_type",
+        "desc": "Optional ECHO owner type: F federal, L local government, M public/private, N tribal, P private, S state."
+      },
+      {
+        "name": "min_population",
+        "desc": "Optional minimum ECHO population served, e.g. 10000."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum systems listed, largest population first; default 25, max 100. Counts always cover every matching system."
+      }
+    ]
+  },
+  {
+    "name": "pfas_system_history",
+    "description": "Returns one public water system's full record in the MORVS PFAS Drinking-Water Register by PWSID: each sampling location (a hashed key) with its sample events, first and last dates and complete-set averages in ppt, per-chemical sample and d",
+    "arguments": [
+      {
+        "name": "pwsid",
+        "desc": "EPA public water system ID, 9 characters, e.g. IA9778054."
+      }
+    ]
+  },
+  {
+    "name": "data_demand_source",
+    "description": "Returns one publisher's figures for one report in the MORVS Government Data Demand Register. Figures are that publisher's own counts for its own period and scope. Companies count differently. Never add or rank figures across companies. A mi",
+    "arguments": [
+      {
+        "name": "source",
+        "desc": "Publisher id in the register, e.g. google or verizon. Unknown ids return the valid list. Figures are each publisher's own counts for its own period and scope."
+      },
+      {
+        "name": "period",
+        "desc": "Exact report period: YYYY-H1, YYYY-H2, YYYY or YYYY-MM-DD_YYYY-MM-DD. Defaults to the latest complete report."
+      },
+      {
+        "name": "geo",
+        "desc": "Exact ISO alpha-2 country code or WORLD, NONUS or XX; omit for every geography."
+      },
+      {
+        "name": "series",
+        "desc": "Exact published series id; omit for every series. A missing figure means not reported, not zero."
+      },
+      {
+        "name": "process",
+        "desc": "Exact legal-process id; omit for every process. National-security figures remain bands."
+      },
+      {
+        "name": "measure",
+        "desc": "Exact measure id; omit for every measure. Counts with different units must not be added or ranked across publishers."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum facts returned after filters; default 50, allowed 1-200. Aggregate counts cannot show whether any person's data was requested."
+      }
+    ]
+  },
+  {
+    "name": "data_demand_compare",
+    "description": "Shows the latest headline row reported by each publisher in the MORVS Government Data Demand Register, side by side with each figure's label. The figures are each publisher's own counts for its own period and scope. Companies count differen",
+    "arguments": [
+      {
+        "name": "sector",
+        "desc": "Optional sector: big_tech, platform, ai, carrier, cameras_devices or official. Publisher counts have different scopes; never add or rank them."
+      }
+    ]
+  },
+  {
+    "name": "plate_reader_decisions",
+    "description": "Finds official city and county automated license plate reader matters in the MORVS License Plate Reader Register. Returns selected published decision fields with complete recorded action timelines, source links, vendors named in titles, and",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Optional two-letter USPS state code, e.g. TX. A state with no row means no qualifying action was found in sources checked."
+      },
+      {
+        "name": "jurisdiction",
+        "desc": "Jurisdiction client slug or case-insensitive name substring; no row means no qualifying action was found in sources checked."
+      },
+      {
+        "name": "vendor",
+        "desc": "Exact vendor name from the register; a named vendor does not prove a signed contract or installed cameras."
+      },
+      {
+        "name": "disposition",
+        "desc": "Recorded motion outcome code. Approved means authorization; a motion that did not carry does not mean a contract ended."
+      },
+      {
+        "name": "subject",
+        "desc": "Register subject code from the matter title; it describes the topic, not the outcome."
+      },
+      {
+        "name": "year",
+        "desc": "Four-digit year of the decisive recorded action."
+      },
+      {
+        "name": "query",
+        "desc": "Case-insensitive title substring, at most 80 characters."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum decisions returned; default 25, allowed 1-100. Amounts are printed figures, often ceilings, not money spent."
+      }
+    ]
+  },
+  {
+    "name": "plate_reader_state_law",
+    "description": "Returns the MORVS License Plate Reader Register's full state-law research record for one US state or DC, including official law citations and URLs, checked date, verification status, retention and sharing provisions, exceptions and search l",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Required two-letter USPS state code. A none_found, not_verified card means not verified; it does not establish no law."
+      }
+    ]
+  },
+  {
+    "name": "federal_file_search",
+    "description": "Searches the MORVS Federal Files Register of federal Privacy Act systems of records by system name, number or ID, with agency, recipient, record-category, status and exemption filters. Recipient tags or groups and record flags are pattern m",
+    "arguments": [
+      {
+        "name": "query",
+        "desc": "System name or number substring, at most 100 characters. A missing system does not prove no records are kept."
+      },
+      {
+        "name": "agency",
+        "desc": "Agency code from the register index. DHS is a separate tag from ICE and does not imply ICE."
+      },
+      {
+        "name": "recipient",
+        "desc": "Recipient tag or group from the index. Tags are text matches, reported as at least; a routine use says MAY disclose, not that it did."
+      },
+      {
+        "name": "flag",
+        "desc": "Record flag from the index. Flags are text matches, reported as at least."
+      },
+      {
+        "name": "status",
+        "desc": "Published system status; defaults to active. Use all for every status, or select one other published status."
+      },
+      {
+        "name": "exempt",
+        "desc": "Filter systems that claim an exemption; a claim limits access but does not decide an individual request."
+      },
+      {
+        "name": "changed",
+        "desc": "Filter systems linked to changes after the compilation; their last full published text may be out of date."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching systems returned; default 20, allowed 1-50."
+      }
+    ]
+  },
+  {
+    "name": "federal_file_system",
+    "description": "Returns one published federal system of records by exact Federal Files Register ID, with the agency's record description, routine-use text, exemption claim, source record and linked Federal Register notices. Standard agency boilerplate rout",
+    "arguments": [
+      {
+        "name": "id",
+        "desc": "Published system id, e.g. DHS:/ICE-009. A missing id does not prove the agency keeps no records."
+      },
+      {
+        "name": "include_standard",
+        "desc": "Include routine uses marked standard; default false. A routine use says MAY disclose, not that disclosure occurred."
+      }
+    ]
+  },
+  {
+    "name": "lobbying_client",
+    "description": "Returns client timelines from the MORVS Influence Register using a published key or a case-insensitive name substring. The register includes only reports with an AI, surveillance or privacy match in a lobbying-activity section; it is not a ",
+    "arguments": [
+      {
+        "name": "client",
+        "desc": "Required case-insensitive client name substring or published client key, at most 80 characters. A missing client is not proof of no lobbying."
+      }
+    ]
+  },
+  {
+    "name": "wiretap_orders",
+    "description": "Finds individual court-authorized wiretap orders as published in one annual US Courts Wiretap Report. Defaults to the latest report year; filters use the report year, court, state, jurisdiction, offense group and intercept type. A row was r",
+    "arguments": [
+      {
+        "name": "report_year",
+        "desc": "Report year; defaults to the latest published year. Each row is an order reported in that year; late reports can raise later counts."
+      },
+      {
+        "name": "court",
+        "desc": "Court type: federal or state."
+      },
+      {
+        "name": "state",
+        "desc": "State name as printed in the register, for example TEXAS."
+      },
+      {
+        "name": "jurisdiction",
+        "desc": "Case-insensitive jurisdiction name substring."
+      },
+      {
+        "name": "offense_group",
+        "desc": "Offense group label from the register, for example drugs."
+      },
+      {
+        "name": "type",
+        "desc": "Interception type code from the register lookups."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum order rows returned; default is set by the register, allowed 1-100. Never sum people or intercepts across orders."
+      }
+    ]
+  },
+  {
+    "name": "national_security_surveillance",
+    "description": "Returns the published agency counts in the MORVS Surveillance Orders Register national-security source ledger. Optionally filter by exact series ID and period. Every fact retains the agency label, source, page, quote, method and any qualifi",
+    "arguments": [
+      {
+        "name": "series",
+        "desc": "Optional published series id. Series count different things under different laws and must never be added."
+      },
+      {
+        "name": "period",
+        "desc": "Optional exact published period for the selected series."
+      }
+    ]
+  },
+  {
+    "name": "judgment_fund_payments",
+    "description": "Searches Treasury bi-weekly Judgment Fund payment lines in one fiscal year of the MORVS Judgment Fund Register. Defaults to the latest published fiscal year, which may be incomplete. Filters by named organisation payee, Treasury responsible",
+    "arguments": [
+      {
+        "name": "fy",
+        "desc": "Fiscal year, default latest published. Treasury products are separate and are never added."
+      },
+      {
+        "name": "payee",
+        "desc": "Case-insensitive payee substring. Names for individual or otherwise unnamed payees are never returned."
+      },
+      {
+        "name": "agency",
+        "desc": "Case-insensitive substring matched against agency or agency group."
+      },
+      {
+        "name": "min_amount",
+        "desc": "Minimum known amount of a returned payee, agency and period group, in dollars."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum returned payment groups or lines, allowed 1-100. A line is not a settlement."
+      }
+    ]
+  },
+  {
+    "name": "judgment_fund_payee",
+    "description": "Finds named organisations by payee-name substring in the MORVS Judgment Fund Register. Returns up to 50 matches by published amount, with total match count, summed bi-weekly payment-line amount, line count, agency groups, Treasury citation ",
+    "arguments": [
+      {
+        "name": "payee",
+        "desc": "Required case-insensitive substring of a named payee. Individuals are never named."
+      }
+    ]
+  },
+  {
+    "name": "mdl_lookup",
+    "description": "Find a federal multidistrict litigation (MDL) in the MORVS Mass Lawsuit Register by MDL number, caption word, or company word appearing in the Panel caption. Returns the Panel caption, category, district, transfer date, pending and total ac",
+    "arguments": [
+      {
+        "name": "query",
+        "desc": "Required MDL number, caption word or company word as printed in the Panel caption, at most 80 characters."
+      },
+      {
+        "name": "status",
+        "desc": "Optional published MDL status; defaults to all statuses. Centralisation is not a finding."
+      },
+      {
+        "name": "category",
+        "desc": "Optional category assigned by the Panel, not a conclusion about the cases."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum MDLs returned; default 20, allowed 1-100. Actions are lawsuits, not people."
+      }
+    ]
+  },
+  {
+    "name": "forfeiture_agency",
+    "description": "Find DOJ equitable-sharing agencies in one state or territory by agency-name substring or ORI. Returns DOJ database status and sharing labels, matched DOJ payments by federal fiscal year, and the agency's ESAC certifications by its own fisc",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Required two-letter state or territory code in the register index."
+      },
+      {
+        "name": "agency",
+        "desc": "Optional case-insensitive agency name substring or exact ORI, at most 80 characters."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching agencies returned, allowed 1-25."
+      }
+    ]
+  },
+  {
+    "name": "forfeiture_payments",
+    "description": "Search DOJ equitable-sharing payments to state, local and tribal agencies by federal fiscal year. Defaults to the latest published DOJ year. Filters by two-letter state, DOJ-printed recipient-name substring and minimum row amount. Returns D",
+    "arguments": [
+      {
+        "name": "fy",
+        "desc": "DOJ federal fiscal year; defaults to the latest published year."
+      },
+      {
+        "name": "state",
+        "desc": "Optional two-letter state or territory code in the register index."
+      },
+      {
+        "name": "recipient",
+        "desc": "Optional case-insensitive recipient name substring. Masked agency names remain masked."
+      },
+      {
+        "name": "min_amount",
+        "desc": "Optional minimum DOJ payment amount in dollars."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum payment rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "self_driving_company",
+    "description": "Find reporting companies in the MORVS Self-Driving Crash Register by published name or slug. Returns separate ADS and ADAS company profiles, report and incident counts, severity, location, confidentiality index, investigations, recalls and ",
+    "arguments": [
+      {
+        "name": "company",
+        "desc": "Required case-insensitive company name or slug substring, at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "self_driving_reports",
+    "description": "Search NHTSA Standing General Order crash-report rows in the MORVS Self-Driving Crash Register. Requires ADS or Level 2 ADAS and can filter by company, state, alleged injury severity, crash month and the year NHTSA first received the report",
+    "arguments": [
+      {
+        "name": "kind",
+        "desc": "Required report kind: ADS or ADAS. These kinds are never added together."
+      },
+      {
+        "name": "company",
+        "desc": "Optional case-insensitive company name or slug substring."
+      },
+      {
+        "name": "year_received",
+        "desc": "Year NHTSA received the report (2021 or later, a year the register carries); defaults to the latest published year."
+      },
+      {
+        "name": "state",
+        "desc": "Optional two-letter crash state code."
+      },
+      {
+        "name": "severity",
+        "desc": "Optional published severity code. It describes the highest injury severity alleged, not responsibility."
+      },
+      {
+        "name": "crash_month",
+        "desc": "Optional crash month in YYYY-MM format."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum crash report rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "nhtsa_automation_investigations",
+    "description": "Search MORVS-reviewed NHTSA automated-driving, Level 2 driver-assistance and SGO-compliance investigations. Returns NHTSA\u2019s structured action fields, cited SGO report IDs and published lookup links; scope and reason are MORVS-reviewed class",
+    "arguments": [
+      {
+        "name": "status",
+        "desc": "Optional investigation status: open or closed. Opening is not a finding."
+      },
+      {
+        "name": "company",
+        "desc": "Optional case-insensitive manufacturer or company substring."
+      },
+      {
+        "name": "include_recalls",
+        "desc": "Include related NHTSA recalls; defaults to true. Potentially affected units are as filed, not a fleet census."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum investigations and recalls returned."
+      }
+    ]
+  },
+  {
+    "name": "prediction_market_filings",
+    "description": "Search event-type CFTC product filings in the MORVS Prediction Market Register by exchange code/name, listed year, filing status, MORVS topic, CFTC stay remark or public title substring. The default year is the latest published listed-year ",
+    "arguments": [
+      {
+        "name": "exchange",
+        "desc": "Optional DCM code or case-insensitive exchange name substring."
+      },
+      {
+        "name": "year",
+        "desc": "CFTC listed year; defaults to the latest published filings shard. Listed dates can re-date."
+      },
+      {
+        "name": "status",
+        "desc": "Optional published filing status."
+      },
+      {
+        "name": "topic",
+        "desc": "Optional MORVS event-topic classification."
+      },
+      {
+        "name": "stayed",
+        "desc": "If supplied, filter filings by whether a CFTC stay is recorded; a stay is not a finding."
+      },
+      {
+        "name": "q",
+        "desc": "Optional case-insensitive title substring, at most 80 characters; withheld titles are never searched."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum filing rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "prediction_market_exchange",
+    "description": "Find a CFTC designated contract market (DCM) or pending application by exchange code or name substring in the MORVS Prediction Market Register. Returns CFTC-listed status/date and fixed-phrase remark flags, filing counts by listed year/cate",
+    "arguments": [
+      {
+        "name": "exchange",
+        "desc": "Required DCM code or case-insensitive exchange name substring; a pending application is only pending."
+      }
+    ]
+  },
+  {
+    "name": "china_ai_filings",
+    "description": "Search the CAC public generative AI, deep-synthesis and algorithm lists by a Chinese or English substring in the listed service or algorithm name, filer legal name, curated filer English name, or CAC filing number. Registry defaults to all;",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Chinese or English service, algorithm, filer or filing-number substring, at most 80 characters."
+      },
+      {
+        "name": "registry",
+        "desc": "CAC registry: genai_filed, genai_registered, deep_synthesis or algorithm; defaults to all."
+      },
+      {
+        "name": "province",
+        "desc": "Optional province as published in the CAC register."
+      },
+      {
+        "name": "us_list",
+        "desc": "If true, return only tier A crosswalk matches to a US list."
+      },
+      {
+        "name": "brand",
+        "desc": "If true, return only brand-name matches; a brand in a legal name does not prove ownership."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum filing rows returned, allowed 1-50."
+      }
+    ]
+  },
+  {
+    "name": "china_ai_us_lists",
+    "description": "Read the curated crosswalk from CAC filer legal names to the US Entity List and Treasury NS-CMIC list. Search by Chinese or English entity-name substring; tier defaults to A. Tier A has published evidence for a legal-entity match. Tier B is",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Optional Chinese or English entity-name substring."
+      },
+      {
+        "name": "tier",
+        "desc": "Crosswalk tier: A confirmed, B possible or all; defaults to A."
+      }
+    ]
+  },
+  {
+    "name": "election_equipment_jurisdiction",
+    "description": "Find a jurisdiction by two-letter state code and literal jurisdiction name substring. Returns coded equipment answers self-reported in the EAC's 2024 Election Administration and Voting Survey (November 2024), with make/model and MORVS-curat",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Required two-letter state or territory code from the EAC 2024 survey."
+      },
+      {
+        "name": "jurisdiction",
+        "desc": "Optional case-insensitive jurisdiction name substring, at most 80 characters."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum jurisdictions returned, allowed 1-25."
+      }
+    ]
+  },
+  {
+    "name": "election_voting_systems",
+    "description": "Filter the EAC's certified, under-test, Withdrawn or Decertified Systems, terminated and ESTEP e-poll-book rows by list, MORVS-curated vendor label, testing standard or proposed end-of-life notice flag. Defaults to the certified voting-syst",
+    "arguments": [
+      {
+        "name": "vendor",
+        "desc": "Optional case-insensitive EAC manufacturer or MORVS vendor-label substring."
+      },
+      {
+        "name": "list",
+        "desc": "EAC list: certified, under_test, withdrawn_or_decertified, terminated or epollbooks; defaults to certified."
+      },
+      {
+        "name": "standard",
+        "desc": "Optional testing standard as listed in the EAC data."
+      },
+      {
+        "name": "eol_notice",
+        "desc": "If supplied, filter for systems named in the EAC April 2026 EOL notice; retirement remains proposed while still certified."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum system rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "breach_notices",
+    "description": "Search the Washington, Delaware or California Attorney General breach-notice list by public notifying-organisation name and year (notice year for Washington and Delaware, reported year for California). Timing uses only the dates in each rec",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Required Attorney General notice list: WA, DE or CA."
+      },
+      {
+        "name": "organization",
+        "desc": "Optional case-insensitive public organization name substring, at most 80 characters; withheld names are never searched."
+      },
+      {
+        "name": "year",
+        "desc": "Optional year of the state record date: WA/DE notice date or CA reported date."
+      },
+      {
+        "name": "beyond_window",
+        "desc": "WA or DE only: beyond the statutory window by the record dates; the records do not show permitted delays."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum notice rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "breach_notice_organization",
+    "description": "Find public notifying organisations by name substring in the Washington, Delaware and California Attorney General breach-notice lists. Returns notice IDs and counts separately for each state, plus any paired Washington and Delaware notices ",
+    "arguments": [
+      {
+        "name": "organization",
+        "desc": "Required case-insensitive public organization name substring, at most 80 characters; absence does not mean no breach."
+      }
+    ]
+  },
+  {
+    "name": "sanctuary_doj_list",
+    "description": "Search DOJ\u2019s current list page or its August 2025 announcement by name; defaults to the current page. \u201cSanctuary jurisdictions\u201d is DOJ\u2019s label, not a finding by MORVS. The two DOJ pages differ; removed entries carry DOJ\u2019s linked release and",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Optional case-insensitive jurisdiction name substring, at most 80 characters."
+      },
+      {
+        "name": "version",
+        "desc": "DOJ list version: current list page (default) or original announcement."
+      }
+    ]
+  },
+  {
+    "name": "sanctuary_state_reports",
+    "description": "Search published California Values Act transfer counts, Illinois Way Forward Act detainer, warrant, transfer and request reports, or Oregon Sanctuary Promise Act requests and communications. These are agency self-reports. State measures dif",
+    "arguments": [
+      {
+        "name": "state",
+        "desc": "Required state report: CA, IL or OR. Measures differ and are never added across states."
+      },
+      {
+        "name": "agency",
+        "desc": "Optional case-insensitive agency or public-body name substring, at most 80 characters."
+      },
+      {
+        "name": "year",
+        "desc": "Optional report year; Oregon labels its June-to-May period by the ending year."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching agency rows, allowed 1-50."
+      }
+    ]
+  },
+  {
+    "name": "police_grant_awards",
+    "description": "Search the Police Grant Register's DOJ COPS award lists by fiscal year (FY2020 to the latest published, default latest), program, state and recipient name. Amounts are DOJ's announced awards, not outlays; the lists do not record scoring, so",
+    "arguments": [
+      {
+        "name": "fy",
+        "desc": "Fiscal year of DOJ announced award lists, from 2020 to the latest published; defaults to latest."
+      },
+      {
+        "name": "program",
+        "desc": "Optional program code from the published program list."
+      },
+      {
+        "name": "state",
+        "desc": "Optional two-letter recipient state or territory code."
+      },
+      {
+        "name": "recipient",
+        "desc": "Optional case-insensitive recipient name substring, at most 80 characters."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum award rows returned, allowed 1-100."
+      }
+    ]
+  },
+  {
+    "name": "police_grant_recipient",
+    "description": "Find institutional recipients by name substring in the Police Grant Register's DOJ COPS award lists from FY2020 to the latest published fiscal year. Returns each recipient's award rows by program and fiscal year, reviewed DOJ-list and ICE 2",
+    "arguments": [
+      {
+        "name": "recipient",
+        "desc": "Required case-insensitive recipient name substring, at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "border_force_area",
+    "description": "Look up a CBP area of responsibility in the Border Force Register, built from CBP's own monthly use-of-force and assault files (FY2021 on), by sector or field-office name substring. An area is a CBP office's area or unit (a Border Patrol se",
+    "arguments": [
+      {
+        "name": "area",
+        "desc": "Required CBP sector or field-office name substring, at most 80 characters; an area is a CBP office area, never a city or an operation."
+      },
+      {
+        "name": "fiscal_year",
+        "desc": "Optional federal fiscal year from 2021 (FY2026 began October 2025); when set, returns that year month by month."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum matching areas returned, allowed 1-25."
+      }
+    ]
+  },
+  {
+    "name": "border_force_national",
+    "description": "National yearly totals from CBP's own use-of-force and assault files in the Border Force Register (FY2021 on; the current fiscal year is labelled partial): use-of-force incidents by force type (vehicle and vessel force included), officers/a",
+    "arguments": [
+      {
+        "name": "fiscal_year",
+        "desc": "Optional federal fiscal year from 2021; when set, returns that year and its revision log entries as published on each date."
+      }
+    ]
+  },
+  {
+    "name": "ukraine_money_totals",
+    "description": "Totals from the Ukraine Money Register of federal Ukraine-response money. view=stages (default): the inspectors general's made available, obligated and disbursed (outlaid) totals as printed, each with its own as-of date; acts: the five supp",
+    "arguments": [
+      {
+        "name": "view",
+        "desc": "stages (default), acts, codes, places or oversight. Stages are never added together."
+      }
+    ]
+  },
+  {
+    "name": "ukraine_money_recipient",
+    "description": "Find institutions and companies in the Ukraine Money Register by name substring: named award-record recipients of Ukraine-division accounts (obligated by fund code, obligated and outlaid by class, place of performance) and DoD contracts who",
+    "arguments": [
+      {
+        "name": "q",
+        "desc": "Required case-insensitive institution or company name substring, at most 80 characters."
+      },
+      {
+        "name": "include_loop",
+        "desc": "Show the contracts, PAC and lobbying records side by side for loop companies (default true); never added."
+      }
+    ]
+  },
+  {
+    "name": "pay_to_play_contractor",
+    "description": "Look up an ICE or CBP contractor in the Pay-to-Play Register by company name substring, matched against the company, the parent as USAspending lists it, the reviewed alias note and its recipient names, among the 100 largest parents by FY202",
+    "arguments": [
+      {
+        "name": "company",
+        "desc": "Required case-insensitive company, parent or recipient name substring, at most 80 characters; searched among the 100 largest parents."
+      }
+    ]
+  },
+  {
+    "name": "pay_to_play_totals",
+    "description": "ICE and CBP contract obligation totals from the Pay-to-Play Register, by component (ICE, CBP or both, default both) and fiscal year (2025, 2026, or both when fy is omitted): the funding view (contracts funded from the component's own approp",
+    "arguments": [
+      {
+        "name": "component",
+        "desc": "ICE, CBP or both (default both)."
+      },
+      {
+        "name": "fy",
+        "desc": "Optional federal fiscal year, 2025 or 2026 (FY2026 runs October 2025 to September 2026); both when omitted."
+      }
+    ]
+  },
+  {
+    "name": "pay_to_play_committees",
+    "description": "List the federal candidate committees that received contributions from the connected PACs of the 100 largest ICE and CBP contractors in the Pay-to-Play Register, for one FEC cycle (2024 for 2023-24, or 2026 for 2025-26, default 2026). Filte",
+    "arguments": [
+      {
+        "name": "cycle",
+        "desc": "FEC two-year cycle: 2024 (2023-24) or 2026 (2025-26, default)."
+      },
+      {
+        "name": "committee",
+        "desc": "Optional case-insensitive committee name substring, at most 80 characters; names are as the FEC lists them."
+      },
+      {
+        "name": "state",
+        "desc": "Optional two-letter state or territory code, as the FEC lists it."
+      },
+      {
+        "name": "party",
+        "desc": "Optional party as the FEC lists it: REP, DEM or other."
+      },
+      {
+        "name": "company",
+        "desc": "Optional case-insensitive company name substring, at most 80 characters, among the parents with a mapped PAC."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum committees returned, allowed 1-50 (default 20)."
+      }
+    ]
+  },
+  {
+    "name": "pay_to_play_awards",
+    "description": "The largest ICE and CBP awards in the Pay-to-Play Register: awards funded by the component with a transaction in FY2025 or FY2026, ranked by Award Amount. Filter by component (ICE or CBP), fiscal year (2025 or 2026), recipient name substrin",
+    "arguments": [
+      {
+        "name": "component",
+        "desc": "Optional funding component: ICE or CBP."
+      },
+      {
+        "name": "fy",
+        "desc": "Optional fiscal year with a transaction on the award: 2025 or 2026."
+      },
+      {
+        "name": "recipient",
+        "desc": "Optional case-insensitive recipient or parent name substring, at most 80 characters."
+      },
+      {
+        "name": "law",
+        "desc": "Optional File C law link: PL119-21, PL119-98 or account_level_only (no File C row in the two laws' accounts)."
+      },
+      {
+        "name": "limit",
+        "desc": "Maximum awards returned, allowed 1-50 (default 20)."
+      }
+    ]
+  },
+  {
+    "name": "foreign_agents_summary",
+    "description": "Totals from the Foreign Agents Register, built from the Justice Department's FARA records: the money registered foreign agents reported receiving for the registrants' six-month periods ending in 2024 and in 2025, as DOJ's four semi-annual r"
+  },
+  {
+    "name": "foreign_agents_country",
+    "description": "Look up a country or location in the Foreign Agents Register by a substring of the country string exactly as DOJ prints it (as entered by registrants and never re-mapped, for example \"KOREA, SOUTH\"), optionally for one year (2024 or 2025; b",
+    "arguments": [
+      {
+        "name": "country",
+        "desc": "Required case-insensitive substring of the country or location string as DOJ prints it (for example \"KOREA, SOUTH\"), at most 80 characters."
+      },
+      {
+        "name": "year",
+        "desc": "Optional year of the registrants' six-month periods, 2024 or 2025; both when omitted."
+      }
+    ]
+  },
+  {
+    "name": "foreign_agents_registrant",
+    "description": "Look up a registered foreign agent in the Foreign Agents Register by registrant name substring, among the published registrants (reviewed institutions active in DOJ's FARA bulk files or listed in DOJ's 2024 and 2025 reports). Returns up to ",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive registrant name substring, at most 80 characters; searched among published registrants only."
+      }
+    ]
+  },
+  {
+    "name": "foreign_agents_principal",
+    "description": "Look up a foreign principal in the Foreign Agents Register by name substring, as filed or as rewritten to the institution or office where the filed string names a person, optionally narrowed by a substring of the country string as DOJ print",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive foreign principal name substring, at most 80 characters; searched among published principals only."
+      },
+      {
+        "name": "country",
+        "desc": "Optional case-insensitive substring of the country string as DOJ prints it, at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "foreign_agents_enforcement",
+    "description": "DOJ's own FARA administration and enforcement figures from its four semi-annual reports to Congress for 2024 and 2025, by half-year, exactly as the register publishes them: books-and-records inspections, civil causes of action, the criminal"
+  },
+  {
+    "name": "inaugural_donors_summary",
+    "description": "Totals from the Inaugural Donors Register, built from the Form 13 reports the 2025 presidential inaugural committee (Trump Vance Inaugural Committee, Inc., FEC C00894162) and the 2021 committee (PIC 2021, Inc., C00765040) filed with the FEC"
+  },
+  {
+    "name": "inaugural_donors_donor",
+    "description": "Look up an organisation donor in the Inaugural Donors Register by name substring, matched against the reviewed public name and every name as filed on the committees' Form 13 reports, optionally for one inaugural year (2025 or 2021; both whe",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive organisation name substring, at most 80 characters; searched among named organisation donors only."
+      },
+      {
+        "name": "year",
+        "desc": "Optional inaugural year, 2025 (Trump Vance Inaugural Committee) or 2021 (PIC 2021); both when omitted, never added."
+      }
+    ]
+  },
+  {
+    "name": "super_pac_donors_summary",
+    "description": "Totals from the Super PAC Donors Register, built from the FEC's bulk files: organisation contributions to super PACs and hybrid PACs for the 2025-26 and 2023-24 cycles, with rows, names as filed, named donors, the reviewed share and each FE"
+  },
+  {
+    "name": "super_pac_donors_donor",
+    "description": "Look up an organisation that gave to super PACs or hybrid PACs in the Super PAC Donors Register by name substring, matched against the reviewed name, every name as filed and the reviewed company family, optionally for one FEC cycle (2026 fo",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive organisation or company family name substring, at most 80 characters; named donors only."
+      },
+      {
+        "name": "cycle",
+        "desc": "Optional FEC cycle: 2026 (2025-26) or 2024 (2023-24); both when omitted, never added."
+      }
+    ]
+  },
+  {
+    "name": "super_pac_donors_recipient",
+    "description": "Look up a super PAC or hybrid PAC in the Super PAC Donors Register by committee name substring, as the FEC committee master lists it, or by its committee id (C followed by 8 digits). Returns up to 5 committees, each for the 2025-26 and 2023",
+    "arguments": [
+      {
+        "name": "committee",
+        "desc": "Required case-insensitive committee name substring as the FEC lists it, or a committee id (C and 8 digits); at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "migrant_programs_summary",
+    "description": "Totals from the Migrant Program Money Register, built from USAspending award records, HHS's TAGGS terminated-grants list and the IRS Exempt Organizations Business Master File: federal obligations, FY2023 to FY2026, to the organisations and "
+  },
+  {
+    "name": "migrant_programs_recipient",
+    "description": "Look up a recipient in the Migrant Program Money Register by name substring as the award records name it, by the register's family name, or by its exact 12-character UEI, optionally limited to one program. Returns up to 5 published recipien",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive recipient name substring as filed, a family name or an exact 12-character UEI; at most 80 characters; published recipients only."
+      },
+      {
+        "name": "program",
+        "desc": "Optional program key, for example orr_uc, state_rp or fema_ssp: only recipients with money in that program, with that program's figures."
+      }
+    ]
+  },
+  {
+    "name": "migrant_programs_terminations",
+    "description": "List the termination records in the Migrant Program Money Register, optionally filtered by agency (a name substring as the record or its program names it, or a short form: FEMA, DHS, USCIS, ICE, CBP, HHS, ACF, ORR, State, PRM, DOJ or EOIR, ",
+    "arguments": [
+      {
+        "name": "agency",
+        "desc": "Optional agency name substring as the record or its program names it, or a short form (FEMA, DHS, HHS, ACF, ORR, State, PRM, DOJ, EOIR); at most 80 characters."
+      },
+      {
+        "name": "program",
+        "desc": "Optional program key: orr_uc, orr_refugee_formula, orr_refugee_matching, orr_refugee_discretionary, orr_contracts, state_rp, fema_ssp or eoir_legal_access."
+      },
+      {
+        "name": "recipient",
+        "desc": "Optional case-insensitive recipient name substring as the record names it, at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "migrant_programs_program",
+    "description": "One program of the Migrant Program Money Register by key: its label, agency and award-ID rule (the FAIN prefix pattern and the listings it is booked under, or the reviewed award list for contracts) with the register's evidence; the listing ",
+    "arguments": [
+      {
+        "name": "program",
+        "desc": "Required program key: orr_uc, orr_refugee_formula, orr_refugee_matching, orr_refugee_discretionary, orr_contracts, state_rp, fema_ssp or eoir_legal_access."
+      }
+    ]
+  },
+  {
+    "name": "arms_sales_summary",
+    "description": "Totals from the Arms Sales Register, built from the Federal Register copies of the Defense Department's notifications to Congress under section 36(b)(1) of the Arms Export Control Act, delivered from January 1, 2017. Returns the total estim"
+  },
+  {
+    "name": "arms_sales_notices",
+    "description": "List proposed sales notified to Congress in the Arms Sales Register, filtered by buyer (a substring of the buyer's name or of the purchaser as printed), year delivered to Congress (from 2017, a year the register carries), contractor family ",
+    "arguments": [
+      {
+        "name": "buyer",
+        "desc": "Optional case-insensitive buyer name substring, for example Poland or TECRO, or a purchaser as the notices print it; at most 80 characters."
+      },
+      {
+        "name": "year",
+        "desc": "Optional year the notice was delivered to Congress (YYYY, from 2017); a year the register does not carry returns the years it does."
+      },
+      {
+        "name": "contractor",
+        "desc": "Optional contractor family or company string substring as the notices print it, at most 80 characters; 36(b)(1) notices only."
+      },
+      {
+        "name": "type",
+        "desc": "Optional record type: notice (36(b)(1) notices, the default) or enhancement (36(b)(5)(C) reports); their values are never added."
+      }
+    ]
+  },
+  {
+    "name": "arms_sales_contractor",
+    "description": "Look up a contractor family in the Arms Sales Register by a substring of its reviewed family name or of a company string as the notices print it. Returns up to 5 families, each with the companies the family includes and the strings as print",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive substring of a reviewed contractor family name or of a company string as the notices print it; at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "arms_sales_buyer",
+    "description": "Look up a buyer government in the Arms Sales Register by a substring of its name, of the purchaser as the notices print it, or of a country string as DOJ prints it in its FARA reports (for example \"KOREA, SOUTH\"). Returns up to 5 buyers, ea",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive buyer name, purchaser as printed or DOJ country string (for example \"KOREA, SOUTH\"); at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "media_money_summary",
+    "description": "Totals from the Media Money Register, built from USAspending's award and account records, the FPDS ATOM feed, the public laws on govinfo and the Federal Register: federal money, FY2017 to FY2026, to news publishers and wires, information an"
+  },
+  {
+    "name": "media_money_family",
+    "description": "Look up a reviewed recipient family in the Media Money Register by a substring of its name, of a parent company the register names, or of a name its award records carry, optionally limited to one block (A1 news publishers and wires, A2 info",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive substring of a reviewed family name, a parent company or a name its award records carry, for example Politico; at most 80 characters."
+      },
+      {
+        "name": "block",
+        "desc": "Optional block: A1 news publishers and wires, A2 information companies, A3 broadcasters, B public broadcasting, C USAGM grantees, C2 media development."
+      }
+    ]
+  },
+  {
+    "name": "media_money_terminations",
+    "description": "List the termination and cancellation actions FPDS records on the news publisher and wire families' and the information companies' contracts in the Media Money Register, optionally filtered by family (a substring of a family name), agency (",
+    "arguments": [
+      {
+        "name": "family",
+        "desc": "Optional case-insensitive substring of a news publisher, wire or information-company family name, for example Politico; at most 80 characters."
+      },
+      {
+        "name": "agency",
+        "desc": "Optional agency or department name substring as FPDS prints it, or a short form such as DHS, DoD, HHS or State; at most 80 characters."
+      },
+      {
+        "name": "window",
+        "desc": "Optional window: before (the 645 days to January 19, 2025) or since (January 20, 2025 to the as-of date); both when omitted, never added."
+      }
+    ]
+  },
+  {
+    "name": "media_money_advertising",
+    "description": "Federal advertising (product code R701) and public-relations (R708) contract obligations in the Media Money Register, optionally filtered by agency (a substring of the agency name or a short form such as DHS or DoD), firm (a substring of a ",
+    "arguments": [
+      {
+        "name": "agency",
+        "desc": "Optional agency name substring, or a short form such as DHS, DoD or HHS; at most 80 characters; DHS rows show with no agency or with DHS."
+      },
+      {
+        "name": "firm",
+        "desc": "Optional case-insensitive substring of a reviewed advertising or public-relations firm name as the award records carry it; at most 80 characters."
+      },
+      {
+        "name": "fiscal_year",
+        "desc": "Optional fiscal year, 2017 to 2026; firm rows are published for FY2017-26, FY2025 and FY2026 only."
+      }
+    ]
+  },
+  {
+    "name": "drug_money_summary",
+    "description": "Totals from the Medicare Drug Money Register, built from CMS's Part D and Part B spending files, CMS's negotiated-price file and fact sheets, the Federal Register, the White House's fact sheets and annexes, and, side by side, FEC, LDA and t"
+  },
+  {
+    "name": "drug_money_company",
+    "description": "Look up a drug company in the Medicare Drug Money Register by a substring of a reviewed parent company or trade group, of a labeler string as CMS prints it, or of a name the White House or the proclamation's annexes print for it. Returns up",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive substring of a parent company, trade group or labeler string as CMS prints it, for example Pfizer or Janssen; at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "drug_money_drug",
+    "description": "Look up Part D drugs in the Medicare Drug Money Register by a substring of a brand or generic name as CMS prints it, or of a negotiated drug's name as CMS lists it, optionally limited to one period the data carries (a year, YYYY, from CMS's",
+    "arguments": [
+      {
+        "name": "name",
+        "desc": "Required case-insensitive substring of a Part D brand or generic name as CMS prints it, or a negotiated drug, for example Eliquis; at most 80 characters."
+      },
+      {
+        "name": "period",
+        "desc": "Optional period the data carries: a year (YYYY) from the CMS annual file, or YYYY or YYYYQn (e.g. 2026Q1) from its preliminary file; all when omitted."
+      }
+    ]
+  },
+  {
+    "name": "drug_money_agreements",
+    "description": "The 2025-26 drug-pricing agreements in the Medicare Drug Money Register, optionally filtered by company (a substring of a company as the White House, the annexes or the reviewed table name it). Returns the White House fact sheets by date an",
+    "arguments": [
+      {
+        "name": "company",
+        "desc": "Optional case-insensitive company name substring as the White House, the annexes or the reviewed table print it, for example Pfizer; at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "who_gets_your_data_lookup",
+    "description": "Look up a brand, product, company or recipient, or a 5-digit ZIP code, in Who Gets Your Data, a MORVS pilot register built from FTC complaints and orders, Federal Register notices, a Supreme Court opinion, a Sacramento court order, FinCEN's",
+    "arguments": [
+      {
+        "name": "query",
+        "desc": "Required brand, product, company or recipient name, or a 5-digit ZIP code, for example OnStar, Verizon or 78040; at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "who_gets_your_data_handoffs",
+    "description": "List documented data handoffs in Who Gets Your Data, a MORVS pilot register: edges from a source organisation and product, through a data type, to a recipient, each from one primary document (an FTC complaint or order, a Federal Register no",
+    "arguments": [
+      {
+        "name": "data_type",
+        "desc": "Optional case-insensitive substring of the data type in the document's words, for example location or viewing history; at most 80 characters."
+      },
+      {
+        "name": "legal_status",
+        "desc": "Optional legal-status key the register carries, for example allegation_in_complaint, finding, order_terms or request_count."
+      },
+      {
+        "name": "recipient",
+        "desc": "Optional case-insensitive substring of the recipient as the document words it, or of a named recipient organisation, for example Verisk."
+      },
+      {
+        "name": "year",
+        "desc": "Optional year of the primary document (YYYY), a year the register carries; all years when omitted."
+      }
+    ]
+  },
+  {
+    "name": "who_gets_your_data_summary",
+    "description": "Figures from Who Gets Your Data, a MORVS pilot register built from FTC complaints and orders, Federal Register notices, a Supreme Court opinion, a Sacramento court order, FinCEN's Year in Review and one Geographic Targeting Order, and the C"
+  },
+  {
+    "name": "who_gets_your_data_government",
+    "description": "Federal purchases in the \"Bought by the government\" lane of Who Gets Your Data, a MORVS pilot register built from USAspending prime contract transactions (award types A to D) by action-date fiscal year over the lane's window (FY2017 to FY20",
+    "arguments": [
+      {
+        "name": "agency",
+        "desc": "Optional agency or sub-agency name, or an abbreviation derived from the names, for example ICE, FBI or Department of Homeland Security; at most 80 characters."
+      },
+      {
+        "name": "vendor",
+        "desc": "Optional recipient as filed, its parent, a vendor family or a recipient UEI, for example Cellebrite, LexisNexis or Pen-Link; at most 80 characters."
+      },
+      {
+        "name": "capability",
+        "desc": "Optional capability class id or its label, as the register carries them, for example device_forensics or Face recognition."
+      },
+      {
+        "name": "fiscal_year",
+        "desc": "Optional action-date fiscal year (YYYY) the register carries, for example 2026 (a floor); all years when omitted."
+      }
+    ]
+  },
+  {
+    "name": "who_gets_your_data_government_award",
+    "description": "One federal award in the \"Bought by the government\" lane of Who Gets Your Data, a MORVS pilot register built from USAspending prime contract transactions (award types A to D) by action-date fiscal year over the lane's window (FY2017 to FY20",
+    "arguments": [
+      {
+        "name": "piid",
+        "desc": "Required award PIID, 6 to 40 letters, digits or hyphens (case ignored), for example 70CMSD25P00000111."
+      }
+    ]
+  },
+  {
+    "name": "what_your_pension_owns",
+    "description": "What public pension funds reported holding in companies on US government lists or in MORVS's registers, from What Your Pension Owns, a MORVS register built from the SEC's quarterly Form 13F data sets (Q3 2025 to Q2 2026 at launch) and five ",
+    "arguments": [
+      {
+        "name": "fund",
+        "desc": "Optional reviewed fund name (as printed or as filed), a two-letter state, or a 10-digit SEC CIK, for example CalPERS, NY or 0000810265."
+      },
+      {
+        "name": "issuer",
+        "desc": "Optional company name, a ticker the register carries, or a 9-character CUSIP with a valid check digit, for example Alibaba, GEO or 01609W102."
+      },
+      {
+        "name": "list",
+        "desc": "Optional list ID the register carries, or its title, for example dod_1260h or morvs_detention_operators."
+      },
+      {
+        "name": "source",
+        "desc": "Optional source: 13f (the SEC Form 13F filings) or report (the funds' own holdings reports); both, kept apart, when omitted."
+      },
+      {
+        "name": "quarter",
+        "desc": "Optional holding date (YYYY-MM-DD), a quarter-end the register carries, for example 2026-06-30."
+      }
+    ]
+  },
+  {
+    "name": "what_your_pension_owns_fund",
+    "description": "One reviewed public pension fund in What Your Pension Owns, a MORVS register built from the SEC's quarterly Form 13F data sets (Q3 2025 to Q2 2026 at launch) and five funds' own holdings reports, matched issuer by reviewed issuer to the Pen",
+    "arguments": [
+      {
+        "name": "fund",
+        "desc": "Required reviewed fund name (as printed or as filed), a two-letter state, or a 10-digit SEC CIK, for example CalSTRS, TX or 0000810265."
+      }
+    ]
+  },
+  {
+    "name": "bought_by_your_police",
+    "description": "What city, county and state governments' own checkbooks report paid to reviewed vendors, from Bought by Your Police, a MORVS register built from 33 city, county and state governments' own open checkbooks on Socrata portals at launch, each r",
+    "arguments": [
+      {
+        "name": "government",
+        "desc": "Optional government name, name with its state, a state, or a 2-, 5- or 7-digit FIPS code, for example Chicago, Atlanta GA, Texas or 0644000."
+      },
+      {
+        "name": "vendor",
+        "desc": "Optional reviewed vendor name or a payee alias as a checkbook prints it, for example Cellebrite, ShotSpotter or Flock Safety; at most 80 characters."
+      },
+      {
+        "name": "family",
+        "desc": "Optional family ID the register carries, or its label, for example phone_extraction or Face recognition; with lane panel, a panel family."
+      },
+      {
+        "name": "lane",
+        "desc": "Optional column: police (the police lane), panel (records about people) or broad (Axon and Motorola Solutions); each kept apart when omitted."
+      }
+    ]
+  },
+  {
+    "name": "bought_by_your_police_vendor",
+    "description": "One reviewed vendor in Bought by Your Police, a MORVS register built from 33 city, county and state governments' own open checkbooks on Socrata portals at launch, each read for its own period, with each vendor's family taken from its own fe",
+    "arguments": [
+      {
+        "name": "vendor",
+        "desc": "Required reviewed vendor name or a payee alias as a checkbook prints it, for example Clearview AI, TALX or Axon; at most 80 characters."
+      }
+    ]
+  },
+  {
+    "name": "agent_access_check_url",
+    "description": "What a public institution's published robots rules say for one URL and one product token, from Closed to Machines, a MORVS register of which public institutions serve an automated client that names itself and gives a contact address, what t",
+    "arguments": [
+      {
+        "name": "url",
+        "desc": "Required http or https URL (at most 2,048 characters), for example https://www.ilga.gov/legislation/; its exact path and query are evaluated."
+      },
+      {
+        "name": "product_token",
+        "desc": "Optional robots.txt product token, for example GPTBot, ClaudeBot or Googlebot; MORVS when omitted. An unlisted token is evaluated without a group."
+      }
+    ]
+  },
+  {
+    "name": "agent_access_route",
+    "description": "Official machine routes to a public institution's data (an API, bulk files, a DCAT data.json catalog, a sitemap, a feed or a download page) as reviewed in Closed to Machines, a MORVS register of which public institutions serve an automated ",
+    "arguments": [
+      {
+        "name": "institution_or_host",
+        "desc": "Required host, institution name, jurisdiction, ISO 3166 code or row ID, for example www.ilga.gov, Agriculture Department, US-IL or federal:www.usda.gov."
+      },
+      {
+        "name": "record_type",
+        "desc": "Optional route type the register carries, for example api, bulk, data_json, sitemap, feed or download_page."
+      }
+    ]
+  },
+  {
+    "name": "agent_access_institution",
+    "description": "One row of Closed to Machines, a MORVS register of which public institutions serve an automated client that names itself and gives a contact address, what their robots rules say for each path checked, and where the official route to their d",
+    "arguments": [
+      {
+        "name": "query",
+        "desc": "Required host, institution name, jurisdiction, ISO 3166 code or row ID, for example www.usda.gov, Illinois, morvs.ai or federal:www.nsa.gov."
+      }
+    ]
+  },
+  {
+    "name": "agent_access",
+    "description": "Rows and headlines of Closed to Machines, a MORVS register of which public institutions serve an automated client that names itself and gives a contact address, what their robots rules say for each path checked, and where the official route",
+    "arguments": [
+      {
+        "name": "jurisdiction",
+        "desc": "Optional jurisdiction or ISO 3166 code the register carries, for example Illinois, US-IL, France or EU."
+      },
+      {
+        "name": "slice",
+        "desc": "Optional slice ID the register carries, for example federal, legislature, g20_portal, g20_law or self."
+      },
+      {
+        "name": "status",
+        "desc": "Optional result class ID the register carries, for example refused_held, mixed, robots_rule_stop, no_answer or served."
+      },
+      {
+        "name": "vendor",
+        "desc": "Optional edge responder named from response headers, for example Akamai or Cloudflare; the responder, never the institution's policy."
+      },
+      {
+        "name": "token",
+        "desc": "Optional product token the register evaluates, for example GPTBot, ClaudeBot or MORVS; each row then shows its home-path verdict for that token."
+      },
+      {
+        "name": "has_route",
+        "desc": "Optional true for rows with a reviewed official route listed, false for the others (none_found or not_reviewed)."
+      }
+    ]
+  },
+  {
+    "name": "agent_access_changes",
+    "description": "The change log of Closed to Machines, a MORVS register of which public institutions serve an automated client that names itself and gives a contact address, what their robots rules say for each path checked, and where the official route to ",
+    "arguments": [
+      {
+        "name": "since",
+        "desc": "Required date (YYYY-MM-DD): entries on or after it, for example 2026-10-30."
+      },
+      {
+        "name": "host",
+        "desc": "Optional host the register covers, for example www.ilga.gov."
+      },
+      {
+        "name": "kind",
+        "desc": "Optional change kind ID, lower case with underscores, for example register_created."
+      }
+    ]
+  }
+]
